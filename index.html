@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Airport">
+<link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+<title>Little Airport</title>
+<meta name="claude:search" content="A chill airport manager game for phones. Tap circling planes to land them, then tap again to send them off. A top-down 2D tycoon-style airport simulator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: full-screen map, flight counter on top, one hint line at the bottom */
+:root{--grass:#8fbf7a;--ink:#1f3140;--card:#fffdf6;--accent:#f2a93b;color-scheme:light}
+html,body{height:100%;background:var(--grass);color:var(--ink);overflow:hidden}
+body{font-family:ui-rounded,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header,footer{background:var(--card);border-radius:14px;padding:10px 14px;font-size:15px}
+header{display:flex;justify-content:space-between;font-weight:700}
+footer{text-align:center;min-height:18px;font-size:13px;padding-block:6px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:8px 4px;font:inherit;display:flex;flex-direction:column;align-items:center;touch-action:manipulation}
+button b{font-size:14px}button span{font-size:12px}
+button.can{border-color:var(--accent);background:#ffefd0}
+button:focus-visible{outline:3px solid var(--ink)}
+main{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+</style>
+<header><span>$<span id="money">0</span></span><span>Flights: <span id="count">0</span></span></header>
+<main><canvas id="map" aria-label="Airport map"></canvas></main>
+<nav id="shop">
+<button data-k="fuel"><b>Fuel truck</b><span></span></button>
+<button data-k="bags"><b>Bag cart</b><span></span></button>
+<button data-k="skill"><b>Training</b><span></span></button>
+</nav>
+<footer id="hint">Tap a plane to land it</footer>
+<script>
+const W=360,H=660,cv=document.getElementById('map'),g=cv.getContext('2d');
+let scale=1,ox=0,oy=0,flights=0,time=0,spawnIn=0,nextId=0,planes=[];
+const COLORS=['#e4573d','#2f7dd1','#8a5cc7','#f2a93b','#1f9e89'];
+const GATE_X=[60,140,220,300],PRICES=[0,150,400,900],FEE=50;
+let money=0,gates=1,pops=[],runway=null,skill=1;
+const SKILL_PRICES=[120,250,450,700],CREW_PRICES=[200,500];
+const HOME={fuel:{x:50,side:12,offset:-22},bags:{x:310,side:348,offset:22}};
+const WORK={fuel:6,bags:5};
+let crew=[];
+const hire=kind=>{const n=crew.filter(v=>v.kind===kind).length,x=HOME[kind].x+(n-1)*26;crew.push({kind,x,y:636,hx:x,h:-Math.PI/2,path:[],job:null,work:0});};
+hire('fuel');hire('bags');
+
+const SAVE='little-airport-save';
+function save(){
+  const n=k=>crew.filter(v=>v.kind===k).length;
+  try{localStorage.setItem(SAVE,JSON.stringify({money,gates,skill,flights,fuel:n('fuel'),bags:n('bags')}));}catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE));
+    if(!d)return;
+    money=d.money;gates=d.gates;skill=d.skill;flights=d.flights;
+    for(const k of ['fuel','bags'])for(let i=1;i<d[k];i++)hire(k);
+  }catch(e){}
+}
+
+function resize(){
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+  cv.width=r.width*d;cv.height=r.height*d;
+  scale=Math.min(r.width/W,r.height/H);
+  ox=(r.width-W*scale)/2;oy=(r.height-H*scale)/2;
+  g.setTransform(d*scale,0,0,d*scale,d*ox,d*oy);
+}
+new ResizeObserver(resize).observe(cv);
+
+function spawn(){
+  planes.push({id:nextId,state:'holding',a:nextId*2.3,x:0,y:0,h:0,color:COLORS[nextId%COLORS.length],path:[],wait:0,alt:1});
+  nextId++;
+}
+const step=(x,y,speed,extra)=>Object.assign({x,y,speed},extra);
+const freeGate=()=>{for(let i=0;i<gates;i++)if(!planes.some(p=>p.gate===i&&p.state!=='departing'))return i;return -1;};
+const canLand=()=>!runway&&freeGate()>=0;
+
+// one-way loop: arrivals leave the runway on the right, departures join it from the left
+function land(p){
+  p.gate=freeGate();runway=p;p.state='landing';
+  const x=GATE_X[p.gate];
+  p.path=[
+    step(8,260,80),
+    step(8,310,60),
+    step(70,310,90,{alt:0}),
+    step(340,310,110,{leaveRunway:true}),
+    step(340,400,45),
+    step(x,400,45),
+    step(x,470,35)
+  ];
+}
+function depart(p){
+  p.state='departing';
+  p.path=[
+    step(GATE_X[p.gate],400,25,{reverse:true}),
+    step(20,400,45),
+    step(20,365,45,{hold:true}),
+    step(20,310,45),
+    step(90,310,40),
+    step(330,310,130),
+    step(440,240,170,{alt:1})
+  ];
+}
+
+const speedUp=()=>1+(skill-1)*.25;
+function drive(v,dt){
+  const home=HOME[v.kind];
+  if(!v.job&&!v.path.length){
+    const p=planes.find(p=>p.state==='unloading'&&!p.done[v.kind]&&!p.claimed[v.kind]);
+    if(!p)return;
+    p.claimed[v.kind]=true;v.job=p;v.work=WORK[v.kind];
+    const x=GATE_X[p.gate]+home.offset;
+    v.path=[[v.hx,612],[home.side,612],[home.side,530],[x,530],[x,478]];
+  }
+  if(v.path.length){
+    const [tx,ty]=v.path[0],dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy),m=80*speedUp()*dt;
+    if(d>.01)v.h=Math.atan2(dy,dx);
+    if(d<=m){v.x=tx;v.y=ty;v.path.shift();}else{v.x+=dx/d*m;v.y+=dy/d*m;}
+  }else if(v.job){
+    v.work-=dt*speedUp();
+    if(v.work<=0){
+      v.job.done[v.kind]=true;v.job=null;
+      v.path=[[v.x,530],[home.side,530],[home.side,612],[v.hx,612],[v.hx,636]];
+    }
+  }
+}
+function price(k){
+  if(k==='skill')return SKILL_PRICES[skill-1];
+  return CREW_PRICES[crew.filter(v=>v.kind===k).length-1];
+}
+const buttons=[...document.querySelectorAll('#shop button')];
+function shop(){
+  for(const b of buttons){
+    const k=b.dataset.k,c=price(k),n=k==='skill'?'Lv '+skill:'x'+crew.filter(v=>v.kind===k).length;
+    const t=n+' · '+(c?'$'+c:'MAX');
+    const el=b.querySelector('span');if(el.textContent!==t)el.textContent=t;
+    b.classList.toggle('can',!!c&&money>=c);
+  }
+}
+buttons.forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k,c=price(k);
+  if(!c)return say('Already maxed out');
+  if(money<c)return say('You need $'+c);
+  money-=c;
+  if(k==='skill'){skill++;say('Your crew works faster now');}
+  else{hire(k);say(k==='fuel'?'New fuel truck hired':'New bag cart hired');}
+}));
+
+function update(dt){
+  time+=dt;
+  spawnIn-=dt;
+  if(spawnIn<=0 && planes.filter(p=>p.state==='holding').length<3){spawn();spawnIn=10-gates*1.5;}
+  for(const p of planes){
+    if(p.state==='holding'){
+      p.a+=dt*.35;
+      p.x=180+Math.cos(p.a)*125;p.y=130+Math.sin(p.a)*75;
+      p.h=Math.atan2(Math.cos(p.a)*75,-Math.sin(p.a)*125);
+    }else if(p.state==='unloading'){
+      p.wait-=dt*speedUp();
+      if(p.wait<=0&&p.done.fuel&&p.done.bags)p.state='ready';
+    }else if(p.path.length){
+      if(p.holding){
+        if(runway)continue;
+        runway=p;p.holding=false;
+      }
+      const t=p.path[0],dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),m=t.speed*dt;
+      if(d>0.01)p.h=Math.atan2(dy,dx)+(t.reverse?Math.PI:0);
+      if(t.alt!==undefined)p.alt+=(t.alt-p.alt)*Math.min(1,m/Math.max(d,1));
+      if(d<=m){
+        p.x=t.x;p.y=t.y;if(t.alt!==undefined)p.alt=t.alt;
+        p.path.shift();
+        if(t.leaveRunway)runway=null;
+        if(t.hold)p.holding=true;
+        if(!p.path.length){
+          if(p.state==='landing'){p.state='unloading';p.wait=5;p.done={};p.claimed={};}
+          else{p.gone=true;runway=null;flights++;money+=FEE;pops.push({x:300,y:265,t:1.6,text:'+$'+FEE});}
+        }
+      }else{p.x+=dx/d*m;p.y+=dy/d*m;}
+    }
+  }
+  planes=planes.filter(p=>!p.gone);
+  crew.forEach(v=>drive(v,dt));
+  for(const q of pops){q.t-=dt;q.y-=dt*20;}
+  pops=pops.filter(q=>q.t>0);
+  document.getElementById('money').textContent=money;
+  document.getElementById('count').textContent=flights;
+  shop();hint();
+}
+
+let flash='',flashFor=0;
+function hint(){
+  let s='Tap a circling plane to land it';
+  if(planes.some(p=>p.state==='unloading'))s='Crew is getting the plane ready';
+  if(planes.some(p=>p.holding))s='Waiting for the runway to clear';
+  if(!canLand())s=freeGate()<0?'Gates are full':'Runway in use';
+  if(planes.some(p=>p.state==='ready'))s='Tap a ready plane to send it off';
+  if(gates<4&&money>=PRICES[gates])s='You can buy a new gate! Tap the dashed box';
+  if(flashFor>0)s=flash;
+  const el=document.getElementById('hint');
+  if(el.textContent!==s)el.textContent=s;
+}
+const say=t=>{flash=t;flashFor=2;};
+
+function box(x,y,w,h,r,fill){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();}
+function line(pts,width,color,dash){
+  g.strokeStyle=color;g.lineWidth=width;g.lineJoin='round';g.lineCap='round';g.setLineDash(dash||[]);
+  g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);
+}
+function label(t,x,y,size,color){
+  g.fillStyle=color||'#1f3140';g.font='700 '+size+'px ui-rounded,-apple-system,sans-serif';g.textAlign='center';g.fillText(t,x,y);
+}
+function scenery(){
+  for(const [x,y] of [[24,220],[335,230],[40,30],[320,25],[162,648],[198,642]]){
+    g.fillStyle='#5f9560';g.beginPath();g.arc(x,y,12,0,7);g.fill();
+  }
+  const taxi=[[20,310],[20,400],[340,400],[340,310]];
+  line(taxi,26,'#8a949c');line(taxi,2,'#ffd35c');
+  box(0,288,360,44,4,'#56616b');
+  line([[30,310],[330,310]],3,'#fff',[16,14]);
+  const road=[[12,612],[12,530],[348,530],[348,612]];
+  line(road,14,'#a7afb3');line([[12,612],[348,612]],14,'#a7afb3');
+  box(26,544,308,52,12,'#fffdf6');
+  for(const [k,t] of [['fuel','FUEL'],['bags','BAGS']]){box(HOME[k].x-42,622,84,28,6,'#b9c0c4');label(t,HOME[k].x,657,10);}
+  GATE_X.forEach((x,i)=>{
+    if(i<gates){
+      box(x-36,414,72,100,6,'#b9c0c4');
+      line([[x,400],[x,490]],2,'#ffd35c');
+      box(x-7,492,14,56,4,'#dfe4e6');
+      box(x-30,553,60,14,6,'#9fd3e8');
+      label('GATE '+(i+1),x,586,12);
+    }else{
+      const next=i===gates,ok=next&&money>=PRICES[i];
+      g.strokeStyle=ok?'#f2a93b':'#fffdf6';g.lineWidth=ok?4:2;g.setLineDash([7,6]);
+      g.globalAlpha=next?1:.45;g.strokeRect(x-34,418,68,92);g.setLineDash([]);
+      if(next){label('+ GATE',x,458,13);label('$'+PRICES[i],x,478,15);}
+      g.globalAlpha=1;
+    }
+  });
+}
+
+function shape(color){
+  g.fillStyle=color;
+  g.beginPath();g.moveTo(4,-4);g.lineTo(-6,-22);g.lineTo(-12,-22);g.lineTo(-7,-4);
+  g.lineTo(-7,4);g.lineTo(-12,22);g.lineTo(-6,22);g.lineTo(4,4);g.fill();
+  g.beginPath();g.moveTo(-14,-3);g.lineTo(-20,-10);g.lineTo(-23,-10);g.lineTo(-21,0);g.lineTo(-23,10);g.lineTo(-20,10);g.lineTo(-14,3);g.fill();
+}
+function drawVehicle(v){
+  g.save();g.translate(v.x,v.y);g.rotate(v.h);
+  if(v.kind==='fuel'){box(-12,-7,17,14,6,'#e4573d');box(6,-6,7,12,2,'#fffdf6');}
+  else{box(-13,-6,11,12,2,'#2f7dd1');box(-11,-4,7,8,2,'#8a5a3b');box(0,-6,12,12,3,'#f2a93b');}
+  g.restore();
+}
+function drawPlane(p){
+  const s=1+p.alt*.15;
+  if(p.alt>.02){g.save();g.translate(p.x+p.alt*14,p.y+p.alt*22);g.rotate(p.h);g.globalAlpha=.2;shape('#000');box(-22,-5,46,10,5,'#000');g.restore();}
+  g.save();g.translate(p.x,p.y);g.rotate(p.h);g.scale(s,s);
+  shape(p.color);box(-22,-5,46,10,5,'#fffdf6');box(14,-3,5,6,2,'#1f3140');
+  g.restore();
+  const tappable=p.state==='ready'||(p.state==='holding'&&canLand());
+  if(tappable){
+    g.strokeStyle='#fffdf6';g.lineWidth=3;g.beginPath();g.arc(p.x,p.y,30+Math.sin(time*4)*2,0,7);g.stroke();
+  }
+  if(p.state==='unloading'){
+    [['P',p.wait<=0],['F',p.done.fuel],['B',p.done.bags]].forEach(([t,ok],i)=>{
+      const x=p.x-20+i*20,y=405;
+      g.fillStyle=ok?'#2e9e5b':'#fffdf6';g.beginPath();g.arc(x,y,9,0,7);g.fill();
+      label(t,x,y+4,11,ok?'#fff':'#1f3140');
+    });
+  }
+}
+function draw(){
+  g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#8fbf7a';g.fillRect(0,0,cv.width,cv.height);g.restore();
+  scenery();
+  const sorted=[...planes].sort((a,b)=>a.alt-b.alt);
+  sorted.filter(p=>p.alt<.5).forEach(drawPlane);
+  crew.forEach(drawVehicle);
+  sorted.filter(p=>p.alt>=.5).forEach(drawPlane);
+  for(const q of pops)label(q.text,q.x,q.y,20,'#fffdf6');
+}
+
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-ox)/scale,y=(e.clientY-r.top-oy)/scale;
+  let best=null,bd=40;
+  for(const p of planes){const d=Math.hypot(p.x-x,p.y-y);if(d<bd&&(p.state==='holding'||p.state==='ready')){best=p;bd=d;}}
+  if(best){
+    if(best.state==='ready'){
+      if(planes.some(p=>p.state==='departing'))say('One departure at a time');
+      else depart(best);
+    }else if(canLand())land(best);
+    else say(freeGate()<0?'Gates are full. This plane can wait':'Runway in use. One moment');
+    return;
+  }
+  if(gates<4&&Math.abs(x-GATE_X[gates])<36&&y>414&&y<520){
+    if(money>=PRICES[gates]){money-=PRICES[gates];gates++;say('New gate open!');}
+    else say('You need $'+PRICES[gates]+' for this gate');
+  }
+});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  flashFor-=dt;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+load();spawn();spawnIn=6;
+setInterval(save,2000);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',save);
+requestAnimationFrame(loop);
+</script>
+<style>html{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#8fbf7a}body{margin:0}</style>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>say('Saved for offline play'));</script>
+</body>
+</html>
