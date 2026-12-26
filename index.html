@@ -47,32 +47,51 @@ header small{font-size:11px;font-weight:500;opacity:.6;margin-left:6px}
 [hidden]{display:none!important}
 main{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* floating layout */
+body{display:block;padding:0}
+main{position:fixed;inset:0}
+header{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top,0px))}
+#dock{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#dock>*{pointer-events:auto}
+footer{align-self:center;max-width:100%;box-sizing:border-box;border-radius:99px;box-shadow:0 2px 8px #1f314022}
+#banner{z-index:4}
+#gear{font-size:12px;font-weight:600;border-radius:99px;padding:4px 14px;background:#1f314012}
+#menu{position:absolute;left:0;right:0;top:calc(100% + 6px);display:flex;gap:8px;padding:10px;background:var(--card);border-radius:14px;box-shadow:0 10px 30px #1f314040}
+#menu button{flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:600;background:#1f314012}
+#reset{color:#b3341f}
+#reset.sure{background:#b3341f!important;color:#fff}
+#quest i{width:88%;height:9px;border-radius:9px;background:#1f314018;overflow:hidden;margin:4px 0}
+#quest u{display:block;height:100%;width:0;background:var(--accent)}
+#quest b{font-size:15px}
 </style>
-<header><span><span id="money">$0</span><small id="rate"></small></span><button id="mute" aria-pressed="true">Sound on</button><span>Flights: <span id="count">0</span></span><button id="goal" aria-expanded="false"><span id="rank"></span><i><u id="bar"></u></i></button>
+<header><span><span id="money">$0</span><small id="rate"></small></span><button id="gear" aria-expanded="false">Menu</button><span>Flights: <span id="count">0</span></span><button id="goal" aria-expanded="false"><span id="rank"></span><i><u id="bar"></u></i></button>
 <ul id="goals" hidden></ul>
+<div id="menu" hidden><button id="mute" aria-pressed="true">Sound on</button><button id="reset">Reset progress</button></div>
 </header>
 <main><canvas id="map" aria-label="Airport map"></canvas><button id="banner" hidden><b></b><span></span><em>Tap to continue</em></button></main>
+<div id="dock">
+<footer id="hint">Tap a plane to land it</footer>
 <nav id="shop">
-<div class="tabs"><button data-t="field" aria-pressed="true">Airfield</button><button data-t="crew" aria-pressed="false">Crew</button><button data-t="term" aria-pressed="false">Terminal</button><button data-t="heli" aria-pressed="false">Heli</button><button data-t="jobs" aria-pressed="false">Jobs</button><button data-t="air" aria-pressed="false">Airlines</button></div>
+<div class="tabs"><button data-t="field" aria-pressed="true">Airfield</button><button data-t="crew" aria-pressed="false">Crew</button><button data-t="term" aria-pressed="false">Terminal</button><button data-t="heli" aria-pressed="false">Heli</button><button data-t="jobs" aria-pressed="false">Quest</button><button data-t="air" aria-pressed="false">Airlines</button></div>
 <div class="cards" data-p="field"><button data-k="gate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-7h6v7"/></svg><b>New gate</b><span></span><em></em></button><button data-k="expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5M12 9v6M9 12h6"/></svg><b>Buy land</b><span></span><em></em></button><button data-k="atc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l-2 6H9zM10 10v10M14 10v10M7 20h10"/></svg><b>Controller</b><span></span><em></em></button><button data-k="fleet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 0 1.5 1 1.5 2v4l7 4v2l-7-2v5l2 1.500V21l-3.500-1L8.500 21v-1.500l2-1.500v-5l-7 2v-2l7-4V5c0-1 .5-2 1.5-2z"/></svg><b>Planes</b><span></span><em></em></button></div>
 <div class="cards" data-p="crew" hidden><button data-k="fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><b>Fuel truck</b><span></span><em></em></button><button data-k="bags"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V4h6v4"/></svg><b>Bag cart</b><span></span><em></em></button><button data-k="skill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.300 3 1.2-6L3.400 9.300l6-.7z"/></svg><b>Training</b><span></span><em></em></button></div>
-<div class="cards" data-p="term" hidden><button data-k="shops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 10V7a3 3 0 0 1 6 0v3"/></svg><b>Shops</b><span></span><em></em></button><button data-k="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M9 3v3M12 3v3"/></svg><b>Food court</b><span></span><em></em></button><button data-k="park"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 17V8h3a2.500 2.500 0 0 1 0 5h-3"/></svg><b>Parking</b><span></span><em></em></button></div>
+<div class="cards" data-p="term" hidden><button data-k="shops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 10V7a3 3 0 0 1 6 0v3"/></svg><b>Shops</b><span></span><em></em></button><button data-k="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M9 3v3M12 3v3"/></svg><b>Food court</b><span></span><em></em></button><button data-k="park"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 17V8h3a2.500 2.500 0 0 1 0 5h-3"/></svg><b>Parking</b><span></span><em></em></button><button data-k="tickets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10"/></svg><b>Tickets</b><span></span><em></em></button></div>
 <div class="cards" data-p="heli" hidden><button data-k="pad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8v8M15 8v8M9 12h6"/></svg><b>Helipad</b><span></span><em></em></button><button data-k="tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16M12 4v5M8 9h5a5 5 0 0 1 5 5v1H9a4 4 0 0 1-4-4V9M3 9h2M8 19h10M11 15v4M15 15v4"/></svg><b>Sky tours</b><span></span><em></em></button></div>
-<div class="cards" data-p="jobs" hidden><button data-j="0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.500 13l2.500 2.500 4.500-5"/></svg><b></b><span></span><em></em></button><button data-j="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.500 13l2.500 2.500 4.500-5"/></svg><b></b><span></span><em></em></button><button data-j="2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.500 13l2.500 2.500 4.500-5"/></svg><b></b><span></span><em></em></button></div>
+<div class="cards" data-p="jobs" hidden><button id="quest"><b></b><i><u></u></i><span></span><em></em></button></div>
 <div class="cards" data-p="air" hidden><button data-a="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><b></b><span></span><em></em></button><button data-a="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><b></b><span></span><em></em></button><button data-a="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><b></b><span></span><em></em></button><button data-a="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg><b></b><span></span><em></em></button></div>
 </nav>
-<footer id="hint">Tap a plane to land it</footer>
+</div>
 <script>
 const W=720,H=850,cv=document.getElementById('map'),g=cv.getContext('2d');
 let scale=0,base=1,ox=0,oy=0,flights=0,time=0,spawnIn=0,nextId=0,planes=[];
 const COLORS=['#e4573d','#2f7dd1','#8a5cc7','#f2a93b','#1f9e89'];
-const GATE_X=[60,140,220,300,420,500,580,660],PRICES=[0,150,400,900,1500,2200,3000,4000];
-const LAND_PRICE=2000,RUNWAY_PRICE=3500,ATC_PRICE=1200;
+const GATE_X=[60,140,220,300,420,500,580,660],PRICES=[0,300,900,2500,8000,18000,35000,60000];
+const LAND_PRICE=6000,RUNWAY_PRICE=40000,ATC_PRICE=15000;
 let money=0,gates=1,pops=[],skill=1,land2=false,rwy2=false,atc=false,atcWait=0,lock={1:null,2:null};
-const SKILL_PRICES=[120,250,450,700],CREW_PRICES=[200,500,1000,1800,2600];
+const SKILL_PRICES=[400,1500,5000,14000,40000,120000,300000],CREW_PRICES=[500,1500,5000,15000,40000];
 const HOME={fuel:{x:50,side:12,offset:-22},bags:{x:310,side:348,offset:22}};
 const WORK={fuel:11,bags:9},BOARD=9;
-const FLEET=[{name:'Props',size:.8,pay:1,time:1},{name:'Jets',size:1,pay:1.8,time:1.3},{name:'Jumbos',size:1.35,pay:3,time:1.7}],FLEET_PRICES=[1200,6000];
+const FLEET=[{name:'Props',size:.8,pay:1,time:1},{name:'Jets',size:1,pay:1.8,time:1.3},{name:'Jumbos',size:1.35,pay:3,time:1.7}],FLEET_PRICES=[5000,45000];
 let fleet=0,queueNo=0;
 let crew=[];
 const hire=kind=>{const n=crew.filter(v=>v.kind===kind).length,x=HOME[kind].x-26+(n%3)*26,y=634+Math.floor(n/3)*18;crew.push({kind,x,y,hx:x,hy:y,h:-Math.PI/2,path:[],job:null,work:0});};
@@ -82,16 +101,29 @@ const SAVE='little-airport-save';
 let rank=0;
 const RANKS=[
   {name:'Airstrip',color:'#9fd3e8'},
-  {name:'Regional Airport',color:'#7fd1a8',reward:800,goals:()=>[['Flights',flights,25],['Gates',gates,4]]},
-  {name:'City Airport',color:'#f6c35b',reward:3000,goals:()=>[['Flights',flights,120],['Buy land',+land2,1],['Fly jets',Math.min(fleet,1),1],['Shops level',lv.shops,2]]},
-  {name:'International Airport',color:'#e98a6f',reward:10000,goals:()=>[['Flights',flights,300],['Gates',gates,8],['2nd runway',+rwy2,1],['Fly jumbos',+(fleet>1),1]]},
-  {name:'World Hub',color:'#a98be0',reward:25000,goals:()=>[['Flights',flights,800],['Shops level',lv.shops,5],['Food court level',lv.food,5],['Parking level',lv.park,5]]}
+  {name:'Regional Airport',color:'#7fd1a8',reward:800,goals:()=>[['Flights',flights,50],['Gates',gates,4]]},
+  {name:'City Airport',color:'#f6c35b',reward:3000,goals:()=>[['Flights',flights,300],['Buy land',+land2,1],['Fly jets',Math.min(fleet,1),1],['Shops level',lv.shops,2]]},
+  {name:'International Airport',color:'#e98a6f',reward:10000,goals:()=>[['Flights',flights,1000],['Gates',gates,8],['2nd runway',+rwy2,1],['Fly jumbos',+(fleet>1),1]]},
+  {name:'World Hub',color:'#a98be0',reward:25000,goals:()=>[['Flights',flights,3000],['Shops level',lv.shops,8],['Food court level',lv.food,8],['Parking level',lv.park,8]]}
 ];
 const bonus=()=>1+rank*.2; // every rank pays 20% more per flight
 const goalBtn=document.getElementById('goal'),goalList=document.getElementById('goals'),banner=document.getElementById('banner');
 const showGoals=on=>{goalList.hidden=!on;goalBtn.setAttribute('aria-expanded',on);};
-goalBtn.addEventListener('click',()=>showGoals(goalList.hidden));
-addEventListener('pointerdown',e=>{if(!e.target.closest('header'))showGoals(false);});
+const gear=document.getElementById('gear'),menu=document.getElementById('menu'),resetBtn=document.getElementById('reset');
+let sureTimer,wiping=false;
+const disarm=()=>{clearTimeout(sureTimer);resetBtn.classList.remove('sure');resetBtn.textContent='Reset progress';};
+const showMenu=on=>{menu.hidden=!on;gear.setAttribute('aria-expanded',on);if(!on)disarm();};
+goalBtn.addEventListener('click',()=>{showMenu(false);showGoals(goalList.hidden);});
+gear.addEventListener('click',()=>{showGoals(false);showMenu(menu.hidden);});
+resetBtn.addEventListener('click',()=>{
+  if(!resetBtn.classList.contains('sure')){
+    resetBtn.classList.add('sure');resetBtn.textContent='Tap again to erase all';
+    sureTimer=setTimeout(disarm,4000);return;
+  }
+  wiping=true;try{localStorage.removeItem(SAVE);}catch(e){}
+  location.reload();
+});
+addEventListener('pointerdown',e=>{if(!e.target.closest('header')){showGoals(false);showMenu(false);}});
 banner.addEventListener('click',()=>banner.hidden=true);
 let goalHTML='';
 function ranks(){
@@ -114,44 +146,57 @@ function ranks(){
   if(rows!==goalHTML)goalList.innerHTML=goalHTML=rows;
 }
 const START=0;
-const EARN={shops:10,food:14,park:18},TERM={shops:[300,600,1200,2400,4500],food:[500,1000,2000,3500,6000],park:[800,1600,3000,5000,8000]};
+const EARN={shops:30,food:45,park:60};
+const terminalPrices=m=>[600,1500,4000,10000,22000,45000,90000,160000].map(n=>Math.round(n*m/100)*100);
+const TERM={shops:terminalPrices(1),food:terminalPrices(1.4),park:terminalPrices(1.8)};
+// ticket price: the long-term upgrade, each level adds 10% to every fare
+const TICKET_PRICES=Array.from({length:15},(_,i)=>Math.round(3000*1.54**i/100)*100);
+let tickets=0;
+const fare=()=>1+tickets*.1;
 const lv={shops:0,food:0,park:0};let payIn=10;
 const income=()=>Object.keys(lv).reduce((t,k)=>t+lv[k]*EARN[k],0);
 function save(){
+  if(wiping)return;
   const n=k=>crew.filter(v=>v.kind===k).length;
-  try{localStorage.setItem(SAVE,JSON.stringify({air,jobs,jobsDone,pads,tour,rank,money,gates,skill,flights,land2,rwy2,atc,lv,fleet,fuel:n('fuel'),bags:n('bags')}));}catch(e){}
+  try{localStorage.setItem(SAVE,JSON.stringify({tickets,air,quest,questHave,pads,tour,rank,money,gates,skill,flights,land2,rwy2,atc,lv,fleet,fuel:n('fuel'),bags:n('bags')}));}catch(e){}
 }
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(SAVE));
     if(!d)return;
-    money=d.money;gates=d.gates;skill=d.skill;flights=d.flights;land2=!!d.land2;rwy2=!!d.rwy2;atc=!!d.atc;fleet=d.fleet||0;rank=d.rank||0;air=d.air||air;jobs=d.jobs||[];jobsDone=d.jobsDone||0;pads=d.pads||0;tour=d.tour||0;Object.assign(lv,d.lv);
+    money=d.money;gates=d.gates;skill=d.skill;flights=d.flights;land2=!!d.land2;rwy2=!!d.rwy2;atc=!!d.atc;fleet=d.fleet||0;rank=d.rank||0;air=d.air||air;tickets=d.tickets||0;quest=d.quest||0;questHave=d.questHave||0;pads=d.pads||0;tour=d.tour||0;Object.assign(lv,d.lv);
     for(const k of ['fuel','bags'])for(let i=1;i<d[k];i++)hire(k);
   }catch(e){}
 }
 
 // camera: ox/oy are the screen position of the map's top-left corner
+const headEl=document.querySelector('header'),dockEl=document.getElementById('dock');
+function view(){
+  const w=cv.clientWidth,h=cv.clientHeight,top=headEl.getBoundingClientRect().bottom+4,bottom=dockEl.getBoundingClientRect().top-4;
+  return{w,h,top,bottom,vh:Math.max(100,bottom-top)};
+}
 function clampCam(){
-  const w=cv.clientWidth,h=cv.clientHeight;
-  scale=Math.min(base*2,Math.max(Math.min(w/W,h/H),scale));
+  const{w,top,bottom,vh}=view();
+  scale=Math.min(base*2,Math.max(Math.min(w/W,vh/H),scale));
   ox=W*scale<=w?(w-W*scale)/2:Math.min(0,Math.max(w-W*scale,ox));
-  oy=H*scale<=h?(h-H*scale)/2:Math.min(0,Math.max(h-H*scale,oy));
+  oy=H*scale<=vh?top+(vh-H*scale)/2:Math.min(top,Math.max(bottom-H*scale,oy));
 }
 function resize(){
-  const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;
+  const{w,h,vh}=view(),d=devicePixelRatio||1;
   cv.width=w*d;cv.height=h*d;
-  base=Math.min(w/360,h/600);
-  if(!scale)scale=base;
+  base=Math.min(w/360,vh/600);
+  if(!scale){scale=base;oy=1e4;}
   clampCam();
 }
 new ResizeObserver(resize).observe(cv);
 
 function spawn(){
-  const used=planes.filter(p=>p.state==='holding').map(p=>p.slot),slot=[0,1,2,3].find(i=>!used.includes(i));
-  planes.push({slot,id:nextId,state:'holding',a:time*.35+slot*Math.PI/2,x:0,y:0,h:0,color:COLORS[nextId%COLORS.length],path:[],wait:0,alt:1,kind:Math.floor(Math.random()*(fleet+1)),queued:0});
+  const used=planes.filter(p=>p.state==='holding').map(p=>p.slot),slot=[0,4,2,6,1,5,3,7].find(i=>!used.includes(i));
+  planes.push({slot,id:nextId,state:'holding',a:time*.35+slot*Math.PI/4,x:0,y:0,h:0,color:COLORS[nextId%COLORS.length],path:[],wait:0,alt:1,kind:Math.floor(Math.random()*(fleet+1)),queued:0});
   const p=planes[planes.length-1],roll=Math.random();
   if(nextId>3&&roll<(signed(3)?.14:.06)){p.special='vip';p.kind=1;}
   else if(land2&&roll>.9){p.special='cargo';p.kind=2;}
+  else if(roll>.86&&has('Concorde visits')){p.special='concorde';p.kind=1;}
   p.airline=p.special?-1:pickAirline();
   if(p.airline>=0)p.color=AIRLINES[p.airline].color;
   if(p.special){p.color=SPECIAL[p.special].color;say(SPECIAL[p.special].news);play('vip');}
@@ -161,33 +206,45 @@ const step=(x,y,speed,extra)=>Object.assign({x,y,speed},extra);
 const fee=()=>40+gates*10;
 const end=()=>land2?720:360;
 const freeGate=()=>{for(let i=0;i<gates;i++)if(!planes.some(p=>p.gate===i&&p.state!=='departing'))return i;return -1;};
-const canLand=()=>!lock[1]&&freeGate()>=0;
+const maxCircling=()=>Math.min(8,2+Math.ceil(gates*.75));
+// take turns so both runways stay busy
+let lastRw=1;
+const freeRunway=()=>(rwy2?(lastRw===1?[2,1]:[1,2]):[1]).find(n=>!lock[n])||0;
+const runwayY=n=>n===2?230:310;
+const canLand=()=>!!freeRunway()&&freeGate()>=0;
 // next plane may push back once the one ahead has reached the runway
 const canDepart=()=>!planes.some(p=>p.state==='departing'&&p.taxiing);
 // one-way loop: arrivals leave the runway on the right, departures join it from the left
 function land(p){
-  p.queued=0;p.gate=freeGate();p.rw=1;lock[1]=p;p.state='landing';
+  const n=freeRunway(),y=runwayY(n);
+  p.queued=0;p.gate=freeGate();p.rw=lastRw=n;lock[n]=p;p.state='landing';
   const x=GATE_X[p.gate],r=end()-20;
   p.path=[
-    step(8,260,200),
-    step(8,310,110),
-    step(70,310,140,{alt:0}),
-    step(r,310,210,{leaveRunway:true}),
-    step(r,400,100),
+    step(8,y-50,200),
+    step(8,y,110),
+    step(70,y,140,{alt:0}),
+    step(r,y,210,{leaveRunway:true}),
+    step(r,400,n===2?150:100),
     step(x,400,100),
     step(x,470,50)
   ];
 }
 function depart(p){
-  const n=rwy2?2:1,y=rwy2?230:310;
-  p.rw=n;p.state='departing';p.taxiing=true;p.queued=0;
+  p.state='departing';p.taxiing=true;p.queued=0;
   p.path=[
     step(GATE_X[p.gate],400,30,{reverse:true}),
     step(20,400,100),
-    step(20,365,80,{hold:true}),
-    step(20,y,60),
+    step(20,365,80,{hold:true})
+  ];
+}
+// the runway is picked when the plane reaches the holding point
+function takeOff(p,n){
+  const y=runwayY(n);
+  p.rw=lastRw=n;lock[n]=p;p.holding=false;p.taxiing=false;
+  p.path=[
+    step(20,y,n===2?110:60),
     step(90,y,45),
-    step(end()-30,y,160),
+    step(end()-30,y,160,{leaveRunway:true}),
     step(end()+90,y-80,190,{alt:1})
   ];
 }
@@ -196,11 +253,11 @@ function dispatch(){
   if(atc)for(const p of planes)if(!p.queued&&(p.state==='ready'||p.state==='holding'))p.queued=++queueNo;
   const r=inQueue('ready')[0];if(r&&canDepart())depart(r);
   // a departure waiting for the shared runway goes before the next arrival
-  const waiting=planes.some(p=>p.holding&&p.rw===1);
+  const waiting=planes.some(p=>p.holding);
   const h=inQueue('holding')[0];if(h&&!waiting&&canLand())land(h);
 }
 
-const speedUp=()=>1+(skill-1)*.25;
+const speedUp=()=>1+(skill-1)*.15;
 function drive(v,dt){
   const home=HOME[v.kind];
   if(!v.job&&!v.path.length){
@@ -227,6 +284,7 @@ function price(k){
   if(k in lv)return TERM[k][lv[k]]||0;
   if(k==='gate')return gates<(land2?8:4)?PRICES[gates]:0;
   if(k==='expand')return !land2?LAND_PRICE:!rwy2?RUNWAY_PRICE:0;
+  if(k==='tickets')return TICKET_PRICES[tickets]||0;
   if(k==='pad')return PAD_PRICES[pads]||0;
   if(k==='tour')return pads?TOUR_PRICES[tour]||0:0;
   if(k==='fleet')return fleet===1&&!land2?0:FLEET_PRICES[fleet]||0;
@@ -242,7 +300,7 @@ function openTab(t){
   for(const p of document.querySelectorAll('[data-p]'))p.hidden=p.dataset.p!==t;
 }
 // the Terminal tab slides the map down to the terminal, the others slide back up
-tabs.forEach(b=>b.addEventListener('click',()=>{openTab(b.dataset.t);oy=b.dataset.t==='term'?-1e4:0;clampCam();}));
+tabs.forEach(b=>b.addEventListener('click',()=>{openTab(b.dataset.t);oy=b.dataset.t==='term'?-1e4:1e4;clampCam();}));
 function shop(){
   for(const b of buttons){
     const k=b.dataset.k,c=price(k);
@@ -251,13 +309,14 @@ function shop(){
     let sub='',tag=c?cash(c):needLand?'Need land':needPad?'Need pad':'Done';
     const count=()=>crew.filter(v=>v.kind===k).length;
     if(k==='gate')sub=gates+' of 8';
-    if(k==='expand'){put(b.querySelector('b'),land2?'2nd runway':'Buy land');sub=land2?'Busier skies':'4 more gates';}
+    if(k==='expand'){put(b.querySelector('b'),land2?'2nd runway':'Buy land');sub=land2?'Double traffic':'4 more gates';}
     if(k==='atc')sub='Auto planes';
+    if(k==='tickets')sub='Lv '+tickets+' · +10%';
     if(k==='pad')sub=pads+' of 2';
     if(k==='tour')sub='Lv '+tour+' · +50% pay';
     if(k==='fleet')sub=fleet<2?'Get '+FLEET[fleet+1].name.toLowerCase():'All sizes';
     if(k==='fuel'||k==='bags')sub=count()+' of 6';
-    if(k==='skill')sub='Level '+skill+' of 5';
+    if(k==='skill')sub='Level '+skill+' of 8';
     if(k in lv)sub='Lv '+lv[k]+' · +$'+EARN[k];
     put(b.querySelector('span'),sub);put(b.querySelector('em'),tag);
     b.classList.toggle('can',!!c&&money>=c);
@@ -276,9 +335,10 @@ function buy(k){
   else if(k==='gate'){gates++;say('New gate open!');}
   else if(k==='expand'){
     if(!land2){land2=true;say('New land! Swipe the map to see it');}
-    else{rwy2=true;say('Second runway open. Departures use it');}
+    else{rwy2=true;say('2nd runway open for landing and take-off');}
   }
   else if(k==='fleet'){fleet++;say(FLEET[fleet].name+' now flying in. They pay more!');}
+  else if(k==='tickets'){tickets++;say('Ticket prices up! Every flight pays more');}
   else if(k==='pad'){pads++;say('Helipad open! Tap choppers to land them');}
   else if(k==='tour'){tour++;say('Sky tours upgraded. Helicopters pay more');}
   else if(k==='atc'){atc=true;say('Controller hired. Planes run themselves');}
@@ -309,7 +369,7 @@ function setSound(on){soundOn=on;mute.textContent=on?'Sound on':'Sound off';mute
 mute.addEventListener('click',()=>{setSound(!soundOn);try{localStorage.setItem('little-airport-sound',soundOn?'1':'0');}catch(e){}});
 try{setSound(localStorage.getItem('little-airport-sound')!=='0');}catch(e){}
 
-const SPECIAL={vip:{pay:5,color:'#e8b10e',tag:'VIP ★',news:'A VIP jet is circling. It pays 5x!'},cargo:{pay:3,color:'#8a5a3b',tag:'CARGO',news:'Cargo plane circling. It pays 3x!'}};
+const SPECIAL={concorde:{pay:8,color:'#e4573d',tag:'CONCORDE',news:'Concorde is circling! It pays 8x'},vip:{pay:5,color:'#e8b10e',tag:'VIP ★',news:'A VIP jet is circling. It pays 5x!'},cargo:{pay:3,color:'#8a5a3b',tag:'CARGO',news:'Cargo plane circling. It pays 3x!'}};
 const SKIES=[{name:'Sunny',tint:null,len:90},{name:'Rain',tint:'rgba(40,70,110,.22)',len:45,news:'Rain! Shops and food pay double'},{name:'Sunset',tint:'rgba(240,120,60,.2)',len:45,news:'Golden hour'},{name:'Night',tint:'rgba(15,25,70,.45)',len:60,news:'Night shift. Runway lights on'},{name:'Snow',tint:'rgba(220,235,255,.25)',len:45,news:'It is snowing'}];
 let sky=0,skyFor=60;
 const drops=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()]);
@@ -336,16 +396,16 @@ function drawSky(){
   }
   g.setTransform(d*scale,0,0,d*scale,d*ox,d*oy);
   if(w.name==='Night'){
-    g.fillStyle='#ffe27a';
-    for(const y of rwy2?[210,250,290,330]:[290,330])for(let x=12;x<end();x+=30){g.beginPath();g.arc(x,y,2.5,0,7);g.fill();}
+    const rainbow=has('Rainbow runway lights');
+    for(const y of rwy2?[210,250,290,330]:[290,330])for(let x=12;x<end();x+=30)dot(x,y,2.5,rainbow?'hsl('+((x+time*90)%360)+' 90% 65%)':'#ffe27a');
     for(const p of planes){g.fillStyle=Math.sin(time*6+p.id)>0?'#ff5a4a':'#fff';g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill();}
   }
 }
 
 // helicopters need no runway: tap to land, tap again to send off
-const PAD_PRICES=[900,2500],TOUR_PRICES=[1500,3500,7000],padX=i=>i?315:45,PAD_Y=178;
+const PAD_PRICES=[4000,25000],TOUR_PRICES=[6000,18000,50000,150000,400000],padX=i=>i?315:45,PAD_Y=178;
 let pads=0,tour=0,helis=[];const padWait=[2,6];
-const heliPay=()=>Math.round(fee()*(1+tour*.5)*bonus());
+const heliPay=()=>Math.round(fee()*(1+tour*.5)*bonus()*fare());
 const tappableHeli=h=>h.state==='hover'||h.state==='ready';
 function heliGo(h){h.state=h.state==='hover'?'landing':'leaving';}
 function helicopters(dt){
@@ -396,50 +456,51 @@ function drawHelis(){
   }
 }
 
-// contracts: three at a time, no time limit, claim the reward when full
-const JOBS={
-  flights:{title:n=>'Fly '+n+' flights',n:12,pay:.8,ok:()=>true},
-  props:{title:n=>'Fly '+n+' props',n:6,pay:1.1,ok:()=>true},
-  upgrades:{title:n=>'Buy '+n+' upgrades',n:2,pay:5,fixed:true,ok:()=>['gate','expand','atc','fleet','fuel','bags','skill','shops','food','park','pad','tour'].filter(k=>price(k)).length>3},
-  jets:{title:n=>'Fly '+n+' jets',n:5,pay:1.8,ok:()=>fleet>0},
-  jumbos:{title:n=>'Fly '+n+' jumbos',n:4,pay:3,ok:()=>fleet>1},
-  heli:{title:n=>'Fly '+n+' choppers',n:6,pay:1.3,ok:()=>pads>0},
-  vip:{title:n=>'Serve '+n+' VIP',n:1,pay:10,ok:()=>flights>10},
-  cargo:{title:n=>'Fly '+n+' cargo',n:2,pay:5,ok:()=>land2}
-};
-let jobs=[],jobsDone=0;
-function newJob(){
-  let types=Object.keys(JOBS).filter(k=>JOBS[k].ok()&&!jobs.some(j=>j&&j.type===k));
-  if(!types.length)types=['flights'];
-  const type=types[Math.floor(Math.random()*types.length)],J=JOBS[type];
-  const n=J.fixed?J.n:Math.round(J.n*(1+Math.min(jobsDone,30)/20)); // slowly get longer
-  return {type,n,have:0,reward:Math.max(150,Math.round(n*J.pay*fee()*bonus()/10)*10)};
+// quests: one at a time, long ones, each unlocks something you can see
+const QUESTS=[
+  {type:'flights',n:40,title:'Fly 40 flights',cash:1000,prize:'Fountain'},
+  {type:'heli',n:25,title:'Fly 25 choppers',cash:3000,prize:'Flower garden'},
+  {type:'jets',n:60,title:'Fly 60 jets',cash:6000,prize:'Gold statue'},
+  {type:'vip',n:10,title:'Serve 10 VIP jets',cash:10000,prize:'Hot air balloon'},
+  {type:'airline',n:150,title:'Fly 150 airline planes',cash:12000,prize:'Concorde visits'},
+  {type:'jumbos',n:100,title:'Fly 100 jumbos',cash:20000,prize:'Gold control tower'},
+  {type:'heli',n:150,title:'Fly 150 choppers',cash:25000,prize:'Night fireworks'},
+  {type:'cargo',n:60,title:'Fly 60 cargo planes',cash:30000,prize:'Rainbow runway lights'},
+  {type:'vip',n:50,title:'Serve 50 VIP jets',cash:50000,prize:'Gold terminal'},
+  {type:'flights',n:800,title:'Fly 800 flights',cash:100000,prize:'Golden plane trophy'}
+];
+let quest=0,questHave=0;
+const endless={type:'flights',n:300,title:'Fly 300 flights',cash:50000,prize:''};
+const current=()=>QUESTS[quest]||endless;
+const has=prize=>QUESTS.findIndex(q=>q.prize===prize)<quest;
+function count(type){
+  const q=current();
+  if(q.type===type&&questHave<q.n&&++questHave===q.n){say('Quest complete! Claim it in Quest');play('vip');}
 }
-function count(type){for(const j of jobs)if(j.type===type&&j.have<j.n){j.have++;if(j.have===j.n){say('Contract complete! Claim it in Jobs');play('vip');}}}
-const jobButtons=[...document.querySelectorAll('[data-j]')];
-function showJobs(){
-  while(jobs.length<3)jobs.push(newJob());
-  jobButtons.forEach((b,i)=>{
-    const j=jobs[i],full=j.have>=j.n;
-    put(b.querySelector('b'),JOBS[j.type].title(j.n));
-    put(b.querySelector('span'),j.have+' of '+j.n);
-    put(b.querySelector('em'),(full?'Claim ':'')+cash(j.reward));
-    b.classList.toggle('can',full);
-  });
+const questBtn=document.getElementById('quest');
+function showQuest(){
+  const q=current(),full=questHave>=q.n;
+  put(questBtn.querySelector('b'),q.title);
+  questBtn.querySelector('u').style.width=questHave/q.n*100+'%';
+  put(questBtn.querySelector('span'),questHave+' of '+q.n+(q.prize?' · Unlocks: '+q.prize:''));
+  put(questBtn.querySelector('em'),(full?'Claim ':'Reward ')+cash(q.cash));
+  questBtn.classList.toggle('can',full);
 }
-jobButtons.forEach((b,i)=>b.addEventListener('click',()=>{
-  const j=jobs[i];
-  if(j.have<j.n)return say('Not finished yet');
-  money+=j.reward;jobsDone++;play('rank');say('+'+cash(j.reward)+'! New contract added');
-  jobs[i]=null;jobs[i]=newJob();showJobs();save();
-}));
+questBtn.addEventListener('click',()=>{
+  const q=current();
+  if(questHave<q.n)return say('Keep going! '+(q.n-questHave)+' to go');
+  money+=q.cash;quest++;questHave=0;play('rank');
+  banner.querySelector('b').textContent=q.prize?'Unlocked: '+q.prize+'!':'Quest complete!';
+  banner.querySelector('span').textContent='+'+cash(q.cash)+' reward';
+  banner.hidden=false;showQuest();save();
+});
 
 // airlines: sign one for its perk, then fly its planes to level it up
 const AIRLINES=[
-  {name:'Blossom',color:'#ec5f9d',price:500,perk:'Big tips',news:'Blossom planes pay 30% more'},
-  {name:'Swift',color:'#10a6a1',price:2500,perk:'Fast gates',news:'Swift planes are ready 30% sooner'},
-  {name:'Nomad',color:'#7b4fd6',price:5000,perk:'Shoppers',news:'Terminal earns 25% more'},
-  {name:'Royal',color:'#2b3f86',price:9000,perk:'More VIPs',news:'VIP jets visit more often'}
+  {name:'Blossom',color:'#ec5f9d',price:2000,perk:'Big tips',news:'Blossom planes pay 30% more'},
+  {name:'Swift',color:'#10a6a1',price:15000,perk:'Fast gates',news:'Swift planes are ready 30% sooner'},
+  {name:'Nomad',color:'#7b4fd6',price:50000,perk:'Shoppers',news:'Terminal earns 25% more'},
+  {name:'Royal',color:'#2b3f86',price:120000,perk:'More VIPs',news:'VIP jets visit more often'}
 ];
 const AIR_LEVELS=[0,10,30,60,100];
 let air=[-1,-1,-1,-1]; // flights served, or -1 if not signed
@@ -477,7 +538,7 @@ function update(dt){
   helicopters(dt);
   time+=dt;
   spawnIn-=dt;
-  if(spawnIn<=0 && planes.filter(p=>p.state==='holding').length<(land2?4:3)){spawn();spawnIn=Math.max(2.5,6-gates*.5);}
+  if(spawnIn<=0 && planes.filter(p=>p.state==='holding').length<maxCircling()){spawn();spawnIn=Math.max(1.5,5-gates*.45);}
   for(const p of planes){
     if(p.state==='holding'){
       p.a+=dt*.35;
@@ -488,8 +549,9 @@ function update(dt){
       if(p.wait<=0&&p.done.fuel&&p.done.bags)p.state='ready';
     }else if(p.path.length){
       if(p.holding){
-        if(lock[p.rw])continue;
-        lock[p.rw]=p;p.holding=false;p.taxiing=false;
+        const n=freeRunway();
+        if(!n)continue;
+        takeOff(p,n);
       }
       const t=p.path[0],dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),m=t.speed*dt;
       if(d>0.01)p.h=Math.atan2(dy,dx)+(t.reverse?Math.PI:0);
@@ -497,11 +559,11 @@ function update(dt){
       if(d<=m){
         p.x=t.x;p.y=t.y;if(t.alt!==undefined)p.alt=t.alt;
         p.path.shift();
-        if(t.leaveRunway){lock[1]=null;play('land');}
+        if(t.leaveRunway){lock[p.rw]=null;if(p.state==='landing')play('land');}
         if(t.hold)p.holding=true;
         if(!p.path.length){
           if(p.state==='landing'){p.state='unloading';p.wait=p.board=BOARD*FLEET[p.kind].time*gateTime(p);p.done={};p.claimed={};p.prog={};}
-          else{p.gone=true;lock[p.rw]=null;flights++;const pay=Math.round(fee()*FLEET[p.kind].pay*bonus()*(p.special?SPECIAL[p.special].pay:1)*airPay(p));served(p);play('cash');money+=pay;count('flights');if(p.kind===0)count('props');if(p.kind===1)count('jets');if(p.kind===2)count('jumbos');if(p.special)count(p.special);pops.push({x:end()-60,y:p.y+40,t:1.6,text:'+'+cash(pay)});}
+          else{p.gone=true;flights++;const pay=Math.round(fee()*FLEET[p.kind].pay*bonus()*(p.special?SPECIAL[p.special].pay:1)*airPay(p)*fare());served(p);if(p.airline>=0)count('airline');play('cash');money+=pay;count('flights');if(p.kind===0)count('props');if(p.kind===1)count('jets');if(p.kind===2)count('jumbos');if(p.special)count(p.special);pops.push({x:end()-60,y:p.y+40,t:1.6,text:'+'+cash(pay)});}
         }
       }else{p.x+=dx/d*m;p.y+=dy/d*m;}
     }
@@ -518,7 +580,7 @@ function update(dt){
   pops=pops.filter(q=>q.t>0);
   document.getElementById('money').textContent=cash(money);
   document.getElementById('count').textContent=flights;
-  ranks();showJobs();showAirlines();shop();hint();
+  ranks();showQuest();showAirlines();shop();hint();
 }
 
 let flash='',flashFor=0;
@@ -527,6 +589,7 @@ function hint(){
   if(inQueue('holding').length&&freeGate()<0)s='Queued planes are waiting for a gate';
   else if(planes.some(p=>p.state==='unloading'))s='Crew is getting planes ready';
   if(planes.some(p=>p.state==='ready'&&!p.queued))s='Tap ready planes to queue their take-off';
+  if(freeGate()<0&&planes.some(p=>p.state==='ready'&&!p.queued))s='Gates are full! Tap ready planes to send them';
   if(atc)s='Your controller is running the planes';
   if(flashFor>0)s=flash;
   const el=document.getElementById('hint');
@@ -548,24 +611,24 @@ function runwayStrip(y){
 }
 function scenery(){
   const E=end();
-  for(const [x,y] of [[24,240],[335,135],[40,25],[320,22],[162,665],[198,658],[690,190],[420,25]]){
+  for(const [x,y] of [[24,240],[335,135],[40,25],[320,22],[132,662],[228,662],[690,190],[420,25]]){
     g.fillStyle='#5f9560';g.beginPath();g.arc(x,y,12,0,7);g.fill();
   }
   if(!land2){
     box(372,200,336,640,14,'#7aa968');
-    label('LAND FOR SALE',540,440,22,'#fffdf6');label(cash(LAND_PRICE),540,468,20,'#fffdf6');
+    label('LAND FOR SALE',600,440,22,'#fffdf6');label(cash(LAND_PRICE),600,468,20,'#fffdf6');
   }
   const taxi=[[20,310],[20,400],[E-20,400],[E-20,310]];
   line(taxi,26,'#8a949c');line(taxi,2,'#ffd35c');
-  if(rwy2){line([[20,230],[20,310]],26,'#8a949c');runwayStrip(230);}
+  if(rwy2){for(const x of [20,E-20])line([[x,230],[x,310]],26,'#8a949c');runwayStrip(230);}
   else if(land2){
     g.strokeStyle='#fffdf6';g.lineWidth=2;g.setLineDash([10,8]);g.strokeRect(2,210,716,40);g.setLineDash([]);
     label('2nd runway  '+cash(RUNWAY_PRICE),200,235,14,'#fffdf6');
   }
   runwayStrip(310);
-  if(atc){box(172,345,16,40,3,'#dfe4e6');box(162,334,36,18,7,'#1f3140');box(167,339,26,7,3,'#9fd3e8');}
+  if(atc||has('Gold control tower')){const gold=has('Gold control tower');box(172,345,16,40,3,gold?GOLD:'#dfe4e6');box(162,334,36,18,7,gold?'#a87d00':'#1f3140');box(167,339,26,7,3,'#9fd3e8');}
   line([[12,612],[12,530],[E-12,530],[E-12,612],[12,612]],14,'#a7afb3');
-  box(26,544,E-52,52,12,'#fffdf6');
+  box(26,544,E-52,52,12,has('Gold terminal')?'#ffe08a':'#fffdf6');
   for(const [k,t] of [['fuel','FUEL'],['bags','BAGS']]){box(HOME[k].x-42,622,84,42,6,'#b9c0c4');label(t,HOME[k].x,677,10);}
   GATE_X.forEach((x,i)=>{
     if(i>=4&&!land2)return;
@@ -590,23 +653,42 @@ function terminal(){
   Object.keys(lv).forEach((k,i)=>{
     const x=i*pw+8,w=pw-16,y=694,n=lv[k],cx=x+w/2;
     box(x,y,w,146,14,k==='park'?'#8a949c':'#e9e2cf');
-    for(let j=0;j<5;j++){
-      const px=cx+((j%2)-.5)*w*.46,py=y+14+Math.floor(j/2)*36;
+    for(let j=0;j<8;j++){
+      const px=cx+((j%2)-.5)*w*.46,py=y+10+Math.floor(j/2)*29;
       if(k==='park'){
-        g.fillStyle='#fffdf644';g.fillRect(x+8,py+26,w-16,2);
-        if(j<n)for(let c=0;c<4;c++)box(x+10+c*(w-20)/4+3,py,(w-20)/4-6,22,5,COLORS[(c+j)%5]);
+        const row=y+8+j*14.5;
+        g.fillStyle='#fffdf644';g.fillRect(x+8,row+12,w-16,1);
+        if(j<n)for(let c=0;c<4;c++)box(x+10+c*(w-20)/4+3,row,(w-20)/4-6,11,4,COLORS[(c+j)%5]);
       }else if(j>=n){
-        g.strokeStyle='#1f314033';g.lineWidth=1.5;g.setLineDash([5,4]);g.strokeRect(px-18,py,36,28);g.setLineDash([]);
+        g.strokeStyle='#1f314033';g.lineWidth=1.5;g.setLineDash([5,4]);g.strokeRect(px-18,py,36,24);g.setLineDash([]);
       }else if(k==='shops'){
-        box(px-19,py,38,28,4,'#fffdf6');box(px-21,py,42,9,3,COLORS[j]);box(px-6,py+13,12,15,2,'#9fd3e8');
+        box(px-19,py,38,24,4,'#fffdf6');box(px-21,py,42,8,3,COLORS[j%5]);box(px-6,py+11,12,13,2,'#9fd3e8');
       }else{
-        g.fillStyle=COLORS[j];g.beginPath();g.arc(px,py+14,13,0,7);g.fill();
-        g.fillStyle='#fffdf6';g.beginPath();g.arc(px,py+14,4,0,7);g.fill();
-        for(const q of [-18,18]){g.beginPath();g.arc(px+q,py+14,4,0,7);g.fill();}
+        g.fillStyle=COLORS[j%5];g.beginPath();g.arc(px,py+12,11,0,7);g.fill();
+        g.fillStyle='#fffdf6';g.beginPath();g.arc(px,py+12,4,0,7);g.fill();
+        for(const q of [-18,18]){g.beginPath();g.arc(px+q,py+12,4,0,7);g.fill();}
       }
     }
     label({shops:'SHOPS',food:'FOOD',park:'PARKING'}[k],cx,y+136,13);
   });
+}
+const GOLD='#e8b10e';
+const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();};
+function prizes(){
+  if(has('Fountain')){dot(90,356,22,'#dfe4e6');dot(90,356,16,'#7fc4e8');for(let i=0;i<6;i++){const a=i+time*1.5,r=6+(time*9+i*3)%9;dot(90+Math.cos(a)*r,356+Math.sin(a)*r,2,'#fff');}dot(90,356,4,'#fffdf6');}
+  if(has('Flower garden')){box(236,340,70,32,10,'#5f9560');for(let i=0;i<12;i++)dot(245+(i%6)*10.5,348+Math.floor(i/6)*15,4.5,['#ec5f9d','#fffdf6','#f2a93b'][i%3]);}
+  if(has('Gold statue')){box(162,655,36,12,3,'#8a949c');box(174,628,12,28,5,GOLD);dot(180,624,7,GOLD);line([[168,632],[180,640],[192,632]],4,GOLD);}
+  if(has('Golden plane trophy')){box(420,365,44,12,3,'#8a949c');g.save();g.translate(442,350);g.rotate(-.6);shape(GOLD);box(-22,-5,46,10,5,GOLD);g.restore();}
+}
+function skyPrizes(){
+  if(has('Hot air balloon')){
+    const x=(time*12)%820-50,y=70+Math.sin(time*.5)*14;
+    dot(x,y,24,'#e4573d');box(x-8,y-23,16,46,8,'#f2a93b');line([[x-12,y+20],[x-5,y+34],[x+5,y+34],[x+12,y+20]],1.5,'#1f3140');box(x-7,y+32,14,11,3,'#8a5a3b');
+  }
+  if(has('Night fireworks')&&SKIES[sky].name==='Night')for(let i=0;i<3;i++){
+    const t=(time*.6+i*.33)%1,x=60+i*120+((Math.floor(time*.6+i*.33)*97)%60),y=110+i*30;
+    g.globalAlpha=1-t;for(let a=0;a<10;a++)dot(x+Math.cos(a*.628)*t*48,y+Math.sin(a*.628)*t*48,3,['#ffd35c','#ec5f9d','#7fe0d0'][i]);g.globalAlpha=1;
+  }
 }
 function shape(color){
   g.fillStyle=color;
@@ -625,7 +707,10 @@ function drawPlane(p){
   if(p.alt>.02){g.save();g.translate(p.x+p.alt*14,p.y+p.alt*22);g.rotate(p.h);g.scale(size,size);g.globalAlpha=.2;shape('#000');box(-22,-5,46,10,5,'#000');g.restore();}
   g.save();g.translate(p.x,p.y);g.rotate(p.h);g.scale(s,s);
   const body=p.airline>=0?p.color:'#fffdf6';
-  if(p.kind===0){
+  if(p.special==='concorde'){
+    g.fillStyle='#fffdf6';g.beginPath();g.moveTo(32,0);g.lineTo(8,-4);g.lineTo(-22,-20);g.lineTo(-18,-4);g.lineTo(-24,0);g.lineTo(-18,4);g.lineTo(-22,20);g.lineTo(8,4);g.fill();
+    box(-16,-2,30,4,2,p.color);
+  }else if(p.kind===0){
     box(-3,-24,11,48,4,p.color);box(-22,-10,7,20,3,p.color);box(-22,-5,42,10,5,body);
     box(20,-9,3,18,1,'#1f3140');box(9,-3,5,6,2,'#1f3140');
   }else{
@@ -658,13 +743,13 @@ function draw(){
   const d=devicePixelRatio||1;
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#8fbf7a';g.fillRect(0,0,cv.width,cv.height);
   g.setTransform(d*scale,0,0,d*scale,d*ox,d*oy);
-  scenery();terminal();drawPads();
+  scenery();terminal();drawPads();prizes();
   const sorted=[...planes].sort((a,b)=>a.alt-b.alt);
   sorted.filter(p=>p.alt<.5).forEach(drawPlane);
   crew.forEach(drawVehicle);
   sorted.filter(p=>p.alt>=.5).forEach(drawPlane);
   drawHelis();
-  drawSky();
+  drawSky();skyPrizes();
   for(const p of planes)if(p.special){box(p.x-28,p.y+22,56,17,8,'#fffdf6');label(SPECIAL[p.special].tag,p.x,p.y+34,11);}
   planes.filter(p=>p.state==='unloading').forEach(drawBars);
   drawNumbers();
@@ -673,12 +758,12 @@ function draw(){
 }
 function drawArrows(){
   if(atc)return;
-  const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight,seen={};
+  const d=devicePixelRatio||1,{w,top,bottom}=view(),seen={};
   g.setTransform(d,0,0,d,0,0);
   for(const p of [...planes.filter(p=>(p.state==='ready'||p.state==='holding')&&!p.queued),...helis.filter(tappableHeli)]){
-    const x=ox+p.x*scale,y=oy+p.y*scale,side=x<0?'←':x>w?'→':y<0?'↑':y>h?'↓':'';
+    const x=ox+p.x*scale,y=oy+p.y*scale,side=x<0?'←':x>w?'→':y<top?'↑':y>bottom?'↓':'';
     if(!side||seen[side])continue;seen[side]=true;
-    const ax=Math.min(w-20,Math.max(20,x)),ay=Math.min(h-20,Math.max(20,y));
+    const ax=Math.min(w-20,Math.max(20,x)),ay=Math.min(bottom-20,Math.max(top+20,y));
     g.fillStyle='#f2a93b';g.beginPath();g.arc(ax,ay,15,0,7);g.fill();
     label(side,ax,ay+6,18);
   }
